@@ -67,6 +67,8 @@ async function criarFuncionario(req, res) {
         return false;
     }
 
+    const EMAIL_URL = process.env.EMAIL_SERVICE_URL || "http://localhost:3333";
+
     try {
         const resposta = await usuarioModel.autenticar(email);
 
@@ -76,7 +78,7 @@ async function criarFuncionario(req, res) {
             return;
         }
 
-        fetch("http://localhost:3333/usuarios/criar-usuario", {
+        fetch(`${EMAIL_URL}/usuarios/criar-usuario`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

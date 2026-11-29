@@ -24,7 +24,7 @@ function buscarResumoChamados() {
         SELECT
             nivel_alerta,
             fim_indisp
-        FROM Alerta a
+        FROM alerta a
         LEFT JOIN componente c ON c.id_componente = a.fkComponente
         LEFT JOIN indisponibilidade i ON i.fk_dispositivo = c.dispositivo_id
     `;

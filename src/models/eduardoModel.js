@@ -39,7 +39,7 @@ function buscarRelatorioAlerta(idAlerta, idUsuario) {
             ec.id_empresa,
             ec.nome_fantasia
 
-        FROM Alerta a
+        FROM alerta a
 
         INNER JOIN componente c
             ON a.fkComponente = c.id_componente

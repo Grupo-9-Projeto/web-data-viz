@@ -83,8 +83,9 @@ web-data-viz/
 ├── package.json
 └── src/
     ├── database/
-    │   ├── config.js            # Conexão com o MySQL (função executar)
-    │   └── script-tabelas.sql   # Criação básica das tabelas
+    │   ├── config.js               # Conexão com o MySQL (função executar)
+    │   ├── script_tabelas.sql      # Criação das tabelas
+    │   └── script_inserts_prod.sql # Carga inicial de produção
     ├── middleware/
     │   └── auth.js              # authMiddlewareUser: valida o JWT
     ├── routes/                  # Um arquivo de rotas por recurso
@@ -227,7 +228,7 @@ Legenda de acesso: **Pública** (sem token), **Token** (qualquer usuário logado
 
 ## 7. Banco de dados
 
-O banco é o `argos_db` (MySQL 8). O arquivo `src/database/script-tabelas.sql` cria a estrutura básica e insere a empresa fornecedora `Cisco`:
+O banco é o `argos_db` (MySQL 8). Rode `src/database/script_tabelas.sql` e, em seguida, `src/database/script_inserts_prod.sql` (carga inicial: Cisco, categorias, modelos, planos SLA, tipos de componente, empresas, contratos, dispositivos e componentes). **O primeiro script usa `DROP TABLE`: reexecutá-lo apaga os dados existentes.**
 
 | Tabela | Papel |
 |---|---|
@@ -238,16 +239,13 @@ O banco é o `argos_db` (MySQL 8). O arquivo `src/database/script-tabelas.sql` c
 | `categoria` e `modelo` | Categoria e modelo dos equipamentos |
 | `dispositivo` | Equipamentos monitorados (`endereco_mac` único) |
 | `tipo_componente` e `componente` | Tipos e componentes, com `capacidade` e `limiar_atencao`, `limiar_alto`, `limiar_critico` |
-| `Contrato_SLA` | Contratos de SLA por empresa |
-| `Alerta` | Alertas por componente |
+| `plano_sla` | Planos de SLA (`sigla_plano`, `prazo_tac`, `prazo_rma`, `janela_onsite`) |
+| `Contrato_SLA` | Contratos de SLA por empresa (`nivel_sla`, `limite_resposta`, `fkPlano`) |
+| `alerta` | Alertas por componente, com `jira_key` e `status_jira` |
 | `indisponibilidade` | Períodos de indisponibilidade de um equipamento |
 | `violacao_sla` | Violações de SLA e chamados do Jira (`chamado_jira`) |
 
-> **O script deste repositório está desatualizado em relação ao código.** Conferindo os models:
-> - `alerta` precisa também das colunas `valor_registrado`, `unidade_medida`, `descricao`, `jira_key` e `status_jira` (usadas por `java-jira`, pelo painel do equipamento e pelo relatório de alerta). O script cria só `registrado_em`, `nivel_alerta` e `fkComponente`.
-> - A tela de home do gerente faz `LEFT JOIN` em `plano_sla` e usa `Contrato_SLA.fkPlano`, e nenhum dos dois existe no script.
->
-> Use a versão completa do banco, do repositório `database-scripts`, ou atualize este arquivo antes de rodar tudo.
+> O `fkPlano` de `Contrato_SLA` tem `DEFAULT 1` (plano base 8x5xNBD) porque o cadastro de empresa pelo site envia `nivel_sla` e `limite_resposta`, mas não envia um plano. A tabela se chama `alerta`, em minúsculas: use essa grafia nas consultas, porque o MySQL no Linux diferencia maiúsculas de minúsculas.
 
 Ao criar o primeiro usuário, o `cadastrar_super` cria o super admin `admin@cisco.com`. O fluxo de convite depende de esse usuário ter `id = 1`.
 
@@ -402,8 +400,9 @@ Pontos de atenção:
 |---|---|---|
 | `AMBIENTE NÃO CONFIGURADO EM .env` | `AMBIENTE_PROCESSO` ausente ou diferente de `producao`/`desenvolvimento` | Ajuste a variável no `.env` |
 | `ER_ACCESS_DENIED_ERROR` ou `ECONNREFUSED` ao consultar o banco | Credenciais, host ou porta do MySQL errados | Confira as variáveis `DB_*` |
-| `ER_BAD_FIELD_ERROR` em `jira_key`, `status_jira`, `valor_registrado` ou `descricao` | Tabela `alerta` criada pelo script antigo | Atualize a tabela (seção 7) |
-| `Table '...plano_sla' doesn't exist` na home do gerente | Banco sem as tabelas de plano de SLA | Use o banco completo do `database-scripts` |
+| `ER_BAD_FIELD_ERROR` em `jira_key`, `status_jira`, `valor_registrado` ou `descricao` | Banco criado com o script antigo | Rode o `script_tabelas.sql` atual (seção 7) |
+| `Table '...alerta' doesn't exist` | Consulta usando `Alerta` com maiúscula em MySQL Linux | Use `alerta` em minúsculo |
+| `Table '...violacao_sla' doesn't exist` no `/pedro` | Banco sem a tabela de chamados de SLA | Rode o `script_tabelas.sql` atual |
 | `401` em todas as rotas | Token ausente, expirado ou `JWT_SECRET` diferente do que assinou o token | Faça login de novo e confira `JWT_SECRET` e `JWT_EXPIRES` |
 | `403 Não permitido` | Rota exclusiva de gerente chamada por outro perfil | Use um usuário com o perfil correto |
 | `Variável S3_BUCKET não configurada` | `S3_BUCKET` ausente no `.env` | Defina o bucket |
@@ -429,7 +428,7 @@ Pontos de atenção:
 
 - **Banco sem pool de conexões:** `database/config.js` abre e fecha uma conexão por consulta.
 - **Endereço do serviço de e-mail fixo:** `http://localhost:3333` está escrito nos controllers de usuário e de funcionário.
-- **Script de tabelas desatualizado** em relação ao código (seção 7).
+- **Scripts de banco com `DROP TABLE`:** reexecutar o `script_tabelas.sql` apaga os dados (seção 7).
 - **Ambiente escolhido editando o `app.js`:** não há variável externa para trocar entre produção e desenvolvimento.
 - **Rotas duplicadas:** as previsões respondem em `/previsoes` e em `/maria`.
 - **Nomes de rota por pessoa:** `/lucas`, `/joao`, `/pedro`, `/thabata` e `/relatorioAlerta` não descrevem o conteúdo. O site já depende de `/lucas/equipamento/:id`, então renomear exige mudar o front junto.
@@ -444,7 +443,7 @@ Pontos de atenção:
 - Mover o endereço do serviço de e-mail e o ambiente (`producao`/`desenvolvimento`) para variáveis de ambiente.
 - Criar um middleware `exigirPerfil("gerente")` e usá-lo nas rotas.
 - Restringir o CORS à origem do site e proteger ou remover o `cadastrar_super` depois do primeiro uso.
-- Manter o `script-tabelas.sql` em sincronia com o `database-scripts`.
+- Manter o `script_tabelas.sql` e o `script_inserts_prod.sql` em sincronia com o `database-scripts`.
 
 ---
 

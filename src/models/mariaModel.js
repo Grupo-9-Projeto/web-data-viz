@@ -8,7 +8,7 @@ function contarAlertasPorSemana(id_usuario, inicio, fim) {
         FROM usuario_empresa AS ue
         INNER JOIN dispositivo AS di ON di.empresa_id = ue.empresa_id
         INNER JOIN componente AS co ON co.dispositivo_id = di.id_dispositivo
-        INNER JOIN Alerta AS al ON al.fkComponente = co.id_componente
+        INNER JOIN alerta AS al ON al.fkComponente = co.id_componente
         WHERE ue.usuario_id = ?
         AND al.nivel_alerta IN ('critico', 'atencao')
         AND al.registrado_em >= ?
@@ -30,7 +30,7 @@ function contarAlertasPorSemanaEEmpresa(id_usuario, inicio, fim) {
         FROM usuario_empresa AS ue
         INNER JOIN dispositivo AS di ON di.empresa_id = ue.empresa_id
         INNER JOIN componente AS co ON co.dispositivo_id = di.id_dispositivo
-        INNER JOIN Alerta AS al ON al.fkComponente = co.id_componente
+        INNER JOIN alerta AS al ON al.fkComponente = co.id_componente
         WHERE ue.usuario_id = ?
         AND al.nivel_alerta IN ('critico', 'atencao')
         AND al.registrado_em >= ?
@@ -52,7 +52,7 @@ function contarAlertasPorDiaEHorario(id_usuario, inicio, fim) {
         FROM usuario_empresa AS ue
         INNER JOIN dispositivo AS di ON di.empresa_id = ue.empresa_id
         INNER JOIN componente AS co ON co.dispositivo_id = di.id_dispositivo
-        INNER JOIN Alerta AS al ON al.fkComponente = co.id_componente
+        INNER JOIN alerta AS al ON al.fkComponente = co.id_componente
         WHERE ue.usuario_id = ?
         AND al.nivel_alerta IN ('critico', 'atencao')
         AND al.registrado_em >= ?
@@ -104,7 +104,7 @@ function listarChamados(id_usuario, inicio, fim) {
             DATE_FORMAT(al.registrado_em, '%Y-%m-%dT%H:%i:%s') AS aberto_em,
             (
                 SELECT DATE_FORMAT(MIN(al2.registrado_em), '%Y-%m-%dT%H:%i:%s')
-                FROM Alerta AS al2
+                FROM alerta AS al2
                 WHERE al2.fkComponente = al.fkComponente
                 AND al2.nivel_alerta = 'saudavel'
                 AND al2.registrado_em > al.registrado_em
@@ -113,7 +113,7 @@ function listarChamados(id_usuario, inicio, fim) {
         INNER JOIN empresa_cliente AS ec ON ec.id_empresa = ue.empresa_id
         INNER JOIN dispositivo AS di ON di.empresa_id = ec.id_empresa
         INNER JOIN componente AS co ON co.dispositivo_id = di.id_dispositivo
-        INNER JOIN Alerta AS al ON al.fkComponente = co.id_componente
+        INNER JOIN alerta AS al ON al.fkComponente = co.id_componente
         WHERE ue.usuario_id = ?
         AND al.nivel_alerta IN ('critico', 'atencao')
         AND al.registrado_em >= ?
@@ -137,7 +137,7 @@ function listarChamadosPorModelo(id_usuario, inicio, fim) {
                 al.registrado_em AS aberto_em,
                 (
                     SELECT MIN(al2.registrado_em)
-                    FROM Alerta AS al2
+                    FROM alerta AS al2
                     WHERE al2.fkComponente = al.fkComponente
                     AND al2.nivel_alerta = 'saudavel'
                     AND al2.registrado_em > al.registrado_em
@@ -146,7 +146,7 @@ function listarChamadosPorModelo(id_usuario, inicio, fim) {
             INNER JOIN dispositivo AS di ON di.empresa_id = ue.empresa_id
             INNER JOIN modelo AS mo ON mo.id_modelo = di.modelo_id
             INNER JOIN componente AS co ON co.dispositivo_id = di.id_dispositivo
-            INNER JOIN Alerta AS al ON al.fkComponente = co.id_componente
+            INNER JOIN alerta AS al ON al.fkComponente = co.id_componente
             WHERE ue.usuario_id = ?
             AND al.nivel_alerta IN ('critico', 'atencao')
             AND al.registrado_em >= ?

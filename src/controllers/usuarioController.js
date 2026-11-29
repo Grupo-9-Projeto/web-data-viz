@@ -251,10 +251,11 @@ async function cadastrarGerente(req, res) {
             return;
         }
 
+        const EMAIL_URL = process.env.EMAIL_SERVICE_URL || "http://localhost:3333";
         let respostaEmail;
 
         try {
-            respostaEmail = await fetch("http://localhost:3333/usuarios/criar-usuario", {
+            respostaEmail = await fetch(`${EMAIL_URL}/usuarios/criar-usuario`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
