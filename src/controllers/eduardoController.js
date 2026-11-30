@@ -14,7 +14,7 @@ const s3 = new S3Client({
 const BUCKET = process.env.S3_BUCKET;
 
 // Tolerância máxima entre o alerta e a captura: 5 minutos.
-const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000 * 36;
+const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000;
 
 
 // Converte a data do banco para Date sem perder o horário.
@@ -23,7 +23,6 @@ function converterDataHora(data) {
         return data;
     }
 
-    // Formato esperado: YYYY-MM-DD HH:mm:ss
     const partes = String(data).match(
         /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/
     );
@@ -32,18 +31,19 @@ function converterDataHora(data) {
         return null;
     }
 
-    return new Date(
+    // O banco registra em UTC-3.
+    // Subtraindo 3 horas, obtemos o instante em UTC.
+    return new Date(Date.UTC(
         Number(partes[1]),
         Number(partes[2]) - 1,
         Number(partes[3]),
-        Number(partes[4]),
+        Number(partes[4]) + 3,
         Number(partes[5]),
         Number(partes[6])
-    );
+    ));
 }
 
 function extrairDataHoraNomeArquivo(chave) {
-
     const nomeArquivo = chave.split("/").pop();
 
     const resultado = nomeArquivo.match(
@@ -54,23 +54,23 @@ function extrairDataHoraNomeArquivo(chave) {
 
     const [, data, hora] = resultado;
 
-    return new Date(
+    return new Date(Date.UTC(
         Number(data.substring(0, 4)),
         Number(data.substring(4, 6)) - 1,
         Number(data.substring(6, 8)),
         Number(hora.substring(0, 2)),
         Number(hora.substring(2, 4)),
         Number(hora.substring(4, 6))
-    );
+    ));
 }
 
 // Monta o caminho da pasta de capturas de um dia.
 function montarPrefixoCaptura(mac, data) {
     const macFormatado = String(mac).trim().toLowerCase();
 
-    const ano = data.getFullYear();
-    const mes = String(data.getMonth() + 1).padStart(2, "0");
-    const dia = String(data.getDate()).padStart(2, "0");
+    const ano = data.getUTCFullYear();
+    const mes = String(data.getUTCMonth() + 1).padStart(2, "0");
+    const dia = String(data.getUTCDate()).padStart(2, "0");
 
     return `client/dispositivos/capturas/${macFormatado}/${ano}/${mes}/${dia}/`;
 }
@@ -321,9 +321,12 @@ async function buscarRelatorioAlerta(req, res) {
                 limiarAlto: alerta.limiar_alto,
                 limiarCritico: alerta.limiar_critico
             },
+            
 
             captura
         });
+
+        
 
     } catch (erro) {
 
