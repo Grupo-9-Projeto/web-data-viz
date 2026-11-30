@@ -234,6 +234,60 @@ async function obterDadosEquipamento(req, res) {
             });
         }
 
+        var agora24h = new Date();
+        agora24h.setMinutes(0, 0, 0);
+        agora24h.setSeconds(0, 0);
+        agora24h.setMilliseconds(0);
+        var bucketsPorHora = {};
+        var historico24h = [];
+        for (var h = 23; h >= 0; h--) {
+            var dtH = new Date(agora24h.getTime() - (h * 3600000));
+            var anoH = dtH.getFullYear();
+            var mesH = String(dtH.getMonth() + 1).padStart(2, "0");
+            var diaHNum = String(dtH.getDate()).padStart(2, "0");
+            var horaHNum = String(dtH.getHours()).padStart(2, "0");
+            var diaH = anoH + "-" + mesH + "-" + diaHNum;
+            var horaH = horaHNum + ":00";
+            var chaveH = diaH + " " + horaH;
+            var bucketH = {
+                timestamp: dtH.getTime(),
+                dia: diaH,
+                hora: horaH,
+                cpuSoma: 0, cpuQtd: 0,
+                ramSoma: 0, ramQtd: 0,
+                discoSoma: 0, discoQtd: 0,
+                pacotesSoma: 0, pacotesQtd: 0
+            };
+            bucketsPorHora[chaveH] = bucketH;
+            historico24h.push(bucketH);
+        }
+
+        for (var i = 0; i < leiturasNormalizadas.length; i++) {
+            var l24 = leiturasNormalizadas[i];
+            var dtL = new Date(l24.timestamp);
+            var chaveL = dtL.getFullYear() + "-" + String(dtL.getMonth() + 1).padStart(2, "0") + "-" + String(dtL.getDate()).padStart(2, "0") + " " + String(dtL.getHours()).padStart(2, "0") + ":00";
+            var bucketL = bucketsPorHora[chaveL];
+            if (!bucketL) continue;
+            if (l24.cpu !== null) { bucketL.cpuSoma += l24.cpu; bucketL.cpuQtd++; }
+            if (l24.ram !== null) { bucketL.ramSoma += l24.ram; bucketL.ramQtd++; }
+            if (l24.disco !== null) { bucketL.discoSoma += l24.disco; bucketL.discoQtd++; }
+            if (l24.pacotes !== null) { bucketL.pacotesSoma += l24.pacotes; bucketL.pacotesQtd++; }
+        }
+
+        var historico24hResposta = [];
+        for (var i = 0; i < historico24h.length; i++) {
+            var b24 = historico24h[i];
+            historico24hResposta.push({
+                timestamp: b24.timestamp,
+                dia: b24.dia,
+                hora: b24.hora,
+                cpu: b24.cpuQtd > 0 ? arredondar(b24.cpuSoma / b24.cpuQtd, 1) : null,
+                ram: b24.ramQtd > 0 ? arredondar(b24.ramSoma / b24.ramQtd, 1) : null,
+                disco: b24.discoQtd > 0 ? arredondar(b24.discoSoma / b24.discoQtd, 1) : null,
+                pacotes: b24.pacotesQtd > 0 ? arredondar(b24.pacotesSoma / b24.pacotesQtd, 1) : null
+            });
+        }
+
         var ultima = leiturasNormalizadas.length > 0
             ? leiturasNormalizadas[leiturasNormalizadas.length - 1]
             : null;
@@ -311,6 +365,7 @@ async function obterDadosEquipamento(req, res) {
             },
             atual: atual,
             historico: historico,
+            historico24h: historico24hResposta,
             limites: limites,
             limitesAtencao: limitesAtencao,
             alertas: alertas
