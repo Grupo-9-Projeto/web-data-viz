@@ -14,7 +14,7 @@ const s3 = new S3Client({
 const BUCKET = process.env.S3_BUCKET;
 
 // Tolerância máxima entre o alerta e a captura: 5 minutos.
-const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000 * 12;
+const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000 * 36;
 
 
 // Converte a data do banco para Date sem perder o horário.
