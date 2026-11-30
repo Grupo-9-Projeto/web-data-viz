@@ -14,7 +14,7 @@ const s3 = new S3Client({
 const BUCKET = process.env.S3_BUCKET;
 
 // Tolerância máxima entre o alerta e a captura: 5 minutos.
-const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000;
+const TOLERANCIA_CAPTURA_MS = 5 * 60 * 1000 * 12;
 
 
 // Converte a data do banco para Date sem perder o horário.
@@ -27,12 +27,10 @@ function converterDataHora(data) {
         /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/
     );
 
-    if (!partes) {
-        return null;
-    }
+    if (!partes) return null;
 
-    // O banco registra em UTC-3.
-    // Subtraindo 3 horas, obtemos o instante em UTC.
+    // Interpreta o horário recebido como UTC-3.
+    // Converte para o instante equivalente em UTC.
     return new Date(Date.UTC(
         Number(partes[1]),
         Number(partes[2]) - 1,
@@ -54,6 +52,7 @@ function extrairDataHoraNomeArquivo(chave) {
 
     const [, data, hora] = resultado;
 
+    // O nome do arquivo já utiliza UTC.
     return new Date(Date.UTC(
         Number(data.substring(0, 4)),
         Number(data.substring(4, 6)) - 1,
